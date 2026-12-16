@@ -1,3 +1,24 @@
+# TV Akhi Custom (Fire TV build)
+
+Personal fork of [TV Akhi](https://github.com/halgurdh/tv-akhi) v1.3.2 (WebView / gecko-excluded build):
+
+- Ad blocker always on at full strength (own filter engine in `app/src/main/java/com/phlox/tvwebbrowser/adblock`, lists in `app/src/main/assets/adblock/lists`), no ad-block settings
+- Quick menu toggles with key 7 (rebindable in Settings → Shortcuts) and stays open until closed
+- Google only (DuckDuckGo removed)
+- Pinned AniWorld shortcut on the home page and in the quick menu
+- Stream-site shield: auto-closes pop-ups and blocks ad redirects on aniworld.to and similar sites
+- Video fills the screen when it starts playing (pseudo-fullscreen fallback for embedded players)
+
+Build (needs JDK 17 and the Android SDK):
+
+```
+./gradlew :app:assembleGenericGeckoExcludedRelease
+```
+
+The original private `tv-akhi-core` module is not used: its parts are replaced by own code, so Smart skip, No music, family filter and the parental PIN are not available.
+
+---
+
 # TV Akhi
 
 An ad-free web browser for Android TV, built for the TV remote.

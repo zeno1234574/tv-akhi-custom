@@ -260,12 +260,7 @@ class MainSettingsView @JvmOverloads constructor(
     }
 
     private fun initAdBlockConfigUI() {
-        vb.scAdblock.isChecked = config.adBlockEnabled
-        vb.llAdblock.setOnClickListener {
-            vb.scAdblock.isChecked = !vb.scAdblock.isChecked
-            config.adBlockEnabled = vb.scAdblock.isChecked
-            WebEngineFactory.onAdBlockSettingUpdated(config.adBlockEnabled)
-        }
+        //the ad blocker is always on at full strength in this build: no switch (its row is hidden)
 
         vb.scMatchFrameRate.isChecked = config.matchFrameRate
         vb.llMatchFrameRate.setOnClickListener {
@@ -472,8 +467,8 @@ class MainSettingsView @JvmOverloads constructor(
     }
 
     fun save() {
-        val customSearchEngineUrl = vb.etUrl.text.toString()
-        settingsModel.setSearchEngineURL(customSearchEngineUrl)
+        //always Google in this build
+        settingsModel.setSearchEngineURL(Config.GOOGLE_SEARCH_URL)
 
         val homePageMode = Config.HomePageMode.entries[vb.spHomePage.selectedItemPosition]
         val customHomePageURL = vb.etCustomHomePageUrl.text.toString()

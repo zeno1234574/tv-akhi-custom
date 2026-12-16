@@ -54,8 +54,9 @@ import androidx.webkit.WebViewFeature
 import com.phlox.tvwebbrowser.AppContext
 import com.phlox.tvwebbrowser.Config
 import com.phlox.tvwebbrowser.R
+import com.phlox.tvwebbrowser.adblock.Domains
+import com.phlox.tvwebbrowser.adblock.StreamSiteShield
 import com.phlox.tvwebbrowser.adblock.WebViewAdBlock
-import com.phlox.tvwebbrowser.webengine.MediaTools
 import com.phlox.tvwebbrowser.webengine.LoadErrorKind
 import com.phlox.tvwebbrowser.webengine.LoadErrorPage
 import com.phlox.tvwebbrowser.webengine.MediaState
@@ -342,34 +343,47 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
             }
 
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
-                if (config.openNewWindowsInCurrentTab && !isDialog) {
-                    //catch the new window's first url with a throwaway WebView and load it in this one
-                    val catcher = WebView(view.context)
-                    catcher.webViewClient = object : WebViewClient() {
-                        override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
-                            val url = request.url.toString()
-                            v.post { v.destroy() }
-                            //a pop-up to a blocked site (mostly the ad a player opens on the first click): dropped,
-                            //the page (and its video) stays instead of turning into the blocked page
-                            //the same for ad pop-ups, or the ad (or the ad blocker's "Page blocked") replaces the video
-                            val openerUrl = currentOriginalUrl?.toString()
-                            if (ContentFilter.categoryOfUrl(url) != null || (callback.isAdBlockingEnabled() &&
-                                    WebViewAdBlock.isBlockedPopup(url, openerUrl, adBlockPageFlags(openerUrl)))) {
-                                Log.d(TAG, "Blocked pop-up: $url")
-                                callback.onBlockedDialog(true)
-                                return true
-                            }
-                            this@WebViewEx.loadUrl(url)
+                //the new window gets a throwaway WebView that only catches its first url: the page keeps a window
+                //object (scripts that check it don't break) and nothing opens unless it passes the checks below
+                val openerUrl = currentOriginalUrl?.toString()
+                val catcher = WebView(view.context)
+                var destroyed = false
+                val destroyCatcher = {
+                    if (!destroyed) {
+                        destroyed = true
+                        try { catcher.stopLoading(); catcher.destroy() } catch (e: Exception) { }
+                    }
+                }
+                catcher.webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
+                        val url = request.url.toString()
+                        v.post { destroyCatcher() }
+                        if (isBlockedPopup(url, openerUrl, isDialog, isUserGesture)) {
+                            Log.d(TAG, "Blocked pop-up: $url")
+                            callback.onBlockedDialog(true)
                             return true
                         }
+                        if (config.openNewWindowsInCurrentTab) this@WebViewEx.loadUrl(url)
+                        else this@WebViewEx.callback.onOpenInNewTabRequested(url)
+                        return true
                     }
-                    (resultMsg.obj as WebView.WebViewTransport).webView = catcher
-                    resultMsg.sendToTarget()
-                    return true
+
+                    override fun onPageStarted(v: WebView, url: String?, favicon: Bitmap?) {
+                        //about:blank windows written by scripts (pop-unders): never shown
+                        if (url != null && url != "about:blank") {
+                            v.stopLoading()
+                            v.post { destroyCatcher() }
+                            if (!isBlockedPopup(url, openerUrl, isDialog, isUserGesture)) {
+                                if (config.openNewWindowsInCurrentTab) this@WebViewEx.loadUrl(url)
+                                else this@WebViewEx.callback.onOpenInNewTabRequested(url)
+                            } else callback.onBlockedDialog(true)
+                        }
+                    }
                 }
-                val webView = callback.onCreateWindow(isDialog, isUserGesture) ?: return false
-                (resultMsg.obj as WebView.WebViewTransport).webView = webView
+                (resultMsg.obj as WebView.WebViewTransport).webView = catcher
                 resultMsg.sendToTarget()
+                //a window that never navigates (window.open() used for an ad written by script) goes away
+                uiHandler.postDelayed({ destroyCatcher() }, 15000)
                 return true
             }
 
@@ -381,7 +395,18 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 Log.d(TAG, "shouldOverrideUrlLoading url: ${request.url}")
-                return callback.shouldOverrideUrlLoading(request.url.toString())
+                val url = request.url.toString()
+                if (request.isForMainFrame && (url.startsWith("http:") || url.startsWith("https:"))) {
+                    val pageUrl = currentOriginalUrl?.toString()
+                    if (StreamSiteShield.blocksNavigation(pageUrl, url) ||
+                        (Domains.isThirdParty(Domains.hostOf(url) ?: "", Domains.hostOf(pageUrl)) &&
+                                WebViewAdBlock.isBlockedNavigation(url, pageUrl))) {
+                        Log.d(TAG, "Blocked redirect: $url")
+                        callback.onBlockedDialog(true)
+                        return true
+                    }
+                }
+                return callback.shouldOverrideUrlLoading(url)
             }
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -581,8 +606,17 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
             WebViewCompat.addDocumentStartJavaScript(this, WebViewAdBlock.contentScript(context), setOf("*"))
             WebViewCompat.addDocumentStartJavaScript(this,
                 context.assets.open("autofullscreen.js").bufferedReader().use { it.readText() }, setOf("*"))
-            WebViewCompat.addDocumentStartJavaScript(this, MediaTools.webViewScript(context), setOf("*"))
         }
+    }
+
+    /** a new window that is an ad: opened without a click, an ad by the filter lists, or leaving a streaming site */
+    private fun isBlockedPopup(url: String, openerUrl: String?, isDialog: Boolean, isUserGesture: Boolean): Boolean {
+        if (!(url.startsWith("http:") || url.startsWith("https:"))) return !url.startsWith("about:")
+        if (ContentFilter.categoryOfUrl(url) != null) return true
+        if (Config.isHomePageUrl(openerUrl)) return false
+        if (!isUserGesture) return true
+        if (StreamSiteShield.blocksPopup(openerUrl, url)) return true
+        return WebViewAdBlock.isBlockedPopup(url, openerUrl, adBlockPageFlags(openerUrl))
     }
 
     /** page-level filter exceptions are the same for all requests of a page, cache them */

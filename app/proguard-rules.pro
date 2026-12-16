@@ -23,3 +23,8 @@
 #-keepclasseswithmembers class com.phlox.tvwebbrowser.model.** {
 #    <fields>;
 #}
+# custom build: ad-block bridge called from page JavaScript
+-keepclassmembers class com.phlox.tvwebbrowser.adblock.** {
+   @android.webkit.JavascriptInterface <methods>;
+}
+-keepattributes JavascriptInterface

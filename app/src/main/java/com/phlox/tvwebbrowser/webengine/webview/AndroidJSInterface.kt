@@ -35,6 +35,13 @@ class AndroidJSInterface(private val webEngine: WebViewWebEngine) {
         callback.getActivity().runOnUiThread { callback.onMediaToolsEvent(event) }
     }
 
+    /** autofullscreen.js (main frame): a video fills the page because it can't go to real fullscreen */
+    @JavascriptInterface
+    fun onPseudoFullscreen(active: Boolean) {
+        val callback = webEngine.callback ?: return
+        callback.getActivity().runOnUiThread { webEngine.onPseudoFullscreen(active) }
+    }
+
     @JavascriptInterface
     fun currentUrl(): String {
         if (!webEngine.tab.url.startsWith(WebViewEx.INTERNAL_SCHEME)) return ""

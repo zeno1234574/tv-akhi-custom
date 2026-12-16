@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-  <string name="app_name">TV Akhi: Webbrowser für TVs</string>
+  <string name="app_name">TV Akhi Custom</string>
   <string name="error">Fehler</string>
   <string name="ok">OK</string>
   <string name="loading">Lade…</string>
@@ -200,4 +200,7 @@
   <string name="play_in_built_in_player">Im integrierten Player abspielen</string>
   <string name="built_in_player">Integrierter Player</string>
   <string name="settings_match_frame_rate">Bildrate an Videos anpassen</string>
+    <string name="toggle_quick_menu">Menü ein-/ausblenden</string>
+    <string name="blocked_redirect">Weiterleitung zu Werbung blockiert</string>
+    <string name="quick_menu_hint">Drücke 7, um das Menü ein- oder auszublenden</string>
 </resources>

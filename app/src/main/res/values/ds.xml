@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The small design system of the built-in player and the popup menus (recreated for this build) -->
+<resources>
+    <color name="ds_focus">#40FFFFFF</color>
+    <color name="ds_ink">#FFFFFF</color>
+    <color name="ds_line">#33FFFFFF</color>
+    <color name="ds_menu">#F21E1F22</color>
+
+    <dimen name="ds_space_gutter">16dp</dimen>
+    <dimen name="ds_space_icon_text">12dp</dimen>
+    <dimen name="ds_key_cap_height">28dp</dimen>
+    <dimen name="player_error_width">480dp</dimen>
+    <dimen name="player_osd_margin_bottom">48dp</dimen>
+    <dimen name="player_title_margin_top">32dp</dimen>
+    <dimen name="video_osd_row_gap">8dp</dimen>
+    <dimen name="video_osd_hint_text">14sp</dimen>
+    <dimen name="video_osd_hint_key_gap">8dp</dimen>
+
+    <style name="Widget.TVBro.Text" parent="">
+        <item name="android:textColor">@color/ds_ink</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="Widget.TVBro.Text.Toast">
+        <item name="android:textColor">@color/video_osd_text</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:background">@drawable/ds_toast_bg</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+    <style name="Widget.TVBro.Text.Caption">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">#B3FFFFFF</item>
+    </style>
+    <style name="Widget.TVBro.Text.MenuItem">
+        <item name="android:textSize">18sp</item>
+    </style>
+    <style name="Widget.TVBro.Text.MenuItem.Row">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">@dimen/ds_space_icon_text</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <style name="Widget.TVBro.Text.MenuCaption">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">#B3FFFFFF</item>
+    </style>
+    <style name="Widget.TVBro.TextButton" parent="" />
+    <style name="Widget.TVBro.TextButton.Ds">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/ds_menu_row_bg</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textColor">@color/ds_ink</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="Widget.TVBro.MenuRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:background">@drawable/ds_menu_row_bg</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+    <style name="Widget.TVBro.MenuIcon" parent="">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:tint">@color/ds_ink</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+    <style name="Widget.TVBro.MenuSeparator" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:background">@color/ds_line</item>
+    </style>
+    <style name="Widget.TVBro.KeyCap" parent="">
+        <item name="android:background">@drawable/ds_key_cap_bg</item>
+        <item name="android:textColor">@color/ds_ink</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minWidth">28dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+    </style>
+</resources>

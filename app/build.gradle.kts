@@ -16,9 +16,10 @@ android {
     namespace = "com.phlox.tvwebbrowser"
 
     defaultConfig {
-        applicationId = "io.github.halgurdh.tvakhi2"
-        versionCode = 84
-        versionName = "1.3.2"
+        //a separate app next to the original TV Akhi (signed with another key, so it can't replace it)
+        applicationId = "io.github.halgurdh.tvakhi2.custom"
+        versionCode = 85
+        versionName = "1.3.2-custom"
 
         javaCompileOptions {
             annotationProcessorOptions {
@@ -70,7 +71,8 @@ android {
     productFlavors {
         create("generic") {
             dimension = "appstore"
-            buildConfigField("Boolean", "BUILT_IN_AUTO_UPDATE", "true")
+            //this custom build doesn't update itself to the original release
+            buildConfigField("Boolean", "BUILT_IN_AUTO_UPDATE", "false")
         }
         create("google") {
             dimension = "appstore"
@@ -134,4 +136,6 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    //the real org.json for the ad blocker tests (android.jar only has stubs)
+    testImplementation("org.json:json:20240303")
 }

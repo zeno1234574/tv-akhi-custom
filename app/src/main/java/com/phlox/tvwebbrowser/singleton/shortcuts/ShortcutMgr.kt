@@ -91,6 +91,9 @@ class ShortcutMgr private constructor() {
             Shortcut.MEDIA_FAST_FORWARD -> {
                 webEngine?.fastForward()
             }
+            Shortcut.TOGGLE_QUICK_MENU -> {
+                mainActivity.toggleQuickMenu()
+            }
         }
     }
 

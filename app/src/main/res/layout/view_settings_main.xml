@@ -32,6 +32,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:visibility="gone"
         android:text="@string/choose_default_search_engine"
         android:textSize="16sp"
         android:layout_marginTop="20dp"
@@ -39,6 +40,7 @@
 
     <Spinner
         android:id="@+id/spEngine"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:dropDownWidth="300dp"
@@ -183,6 +185,7 @@
 
     <LinearLayout
         android:id="@+id/llAdblock"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
@@ -267,6 +270,7 @@
 
     <LinearLayout
         android:id="@+id/llSmartSkip"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
@@ -295,6 +299,7 @@
 
     <LinearLayout
         android:id="@+id/llNoMusic"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
@@ -323,6 +328,7 @@
 
     <LinearLayout
         android:id="@+id/llAdultBlock"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
@@ -351,6 +357,7 @@
 
     <LinearLayout
         android:id="@+id/llImageBlur"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
@@ -379,6 +386,7 @@
 
     <LinearLayout
         android:id="@+id/llHaramBlock"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
@@ -407,6 +415,7 @@
 
     <LinearLayout
         android:id="@+id/llParentalPin"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/list_item_bg_selector"

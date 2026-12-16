@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-  <string name="app_name">"TV Akhi: مرورگر وب تلویزیون"</string>
+  <string name="app_name">TV Akhi Custom</string>
   <string name="error">"خطا"</string>
   <string name="ok">"خوب"</string>
   <string name="loading">"بارگذاری…"</string>

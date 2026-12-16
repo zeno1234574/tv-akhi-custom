@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">TV Akhi: TV Web Browser</string>
+    <string name="app_name">TV Akhi Custom</string>
     <string name="app_name_short" translatable="false">TV Akhi</string>
     <string name="based_on_tv_bro" translatable="false">Uses TV Bro’s sources: https://github.com/truefedex/tv-bro</string>
     <string name="error">Error</string>
@@ -252,4 +252,8 @@
     <string name="play_in_built_in_player">Play in built-in player</string>
     <string name="built_in_player">Built-in player</string>
     <string name="settings_match_frame_rate">Match the frame rate of videos</string>
+    <string name="toggle_quick_menu">Show / hide the menu</string>
+    <string name="aniworld">AniWorld</string>
+    <string name="blocked_redirect">Blocked a redirect to an ad</string>
+    <string name="quick_menu_hint">Press 7 to show or hide the menu</string>
 </resources>

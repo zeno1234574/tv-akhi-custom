@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-  <string name="app_name">TV Akhi: TV Web Browser</string>
+  <string name="app_name">TV Akhi Custom</string>
   <string name="error">Errore</string>
   <string name="ok">OK</string>
   <string name="loading">Caricamento…</string>

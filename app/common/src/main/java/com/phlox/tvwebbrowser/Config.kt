@@ -76,11 +76,13 @@ class Config(val prefs: SharedPreferences) {
         const val ENGINE_GECKO_VIEW = "GeckoView"
         const val ENGINE_WEB_VIEW = "WebView"
 
-        val SearchEnginesTitles = arrayOf("Google", "Bing", "Yahoo!", "DuckDuckGo", "Yandex", "Startpage", "Custom")
-        val SearchEnginesNames = arrayOf("google", "bing", "yahoo", "ddg", "yandex", "startpage", "custom")
-        val SearchEnginesURLs = listOf("https://www.google.com/search?q=[query]", "https://www.bing.com/search?q=[query]",
-            "https://search.yahoo.com/search?p=[query]", "https://duckduckgo.com/?q=[query]",
-            "https://yandex.com/search/?text=[query]", "https://www.startpage.com/sp/search?query=[query]", "")
+        //this build always searches with Google
+        const val GOOGLE_SEARCH_URL = "https://www.google.com/search?q=[query]"
+        val SearchEnginesTitles = arrayOf("Google")
+        val SearchEnginesNames = arrayOf("google")
+        val SearchEnginesURLs = listOf(GOOGLE_SEARCH_URL)
+        //the site with a shortcut on the home page and in the quick menu
+        const val ANIWORLD_URL = "https://aniworld.to/"
         //"" - system default language
         val VoiceSearchLanguages = arrayOf("", "ar", "en")
         val SupportedWebEngines = arrayOf(ENGINE_GECKO_VIEW, ENGINE_WEB_VIEW)
@@ -210,7 +212,14 @@ class Config(val prefs: SharedPreferences) {
         }
     }
 
-    var searchEngineURL = ObservableStringPreference(SearchEnginesURLs[SearchEnginesNames.indexOf("ddg")], SEARCH_ENGINE_URL_PREF_KEY)
+    //always Google: whatever is stored or set, the value stays Google
+    var searchEngineURL = object : ObservableValue<String>(GOOGLE_SEARCH_URL) {
+        override var value: String = GOOGLE_SEARCH_URL
+            set(@Suppress("UNUSED_PARAMETER") value) {
+                field = GOOGLE_SEARCH_URL
+                notifyObservers()
+            }
+    }
 
     var webEngine: String
         get() {
@@ -257,11 +266,10 @@ class Config(val prefs: SharedPreferences) {
 
     var userAgentString = ObservableOptStringPreference(null, USER_AGENT_PREF_KEY)
 
-    var adBlockEnabled: Boolean = prefs.getBoolean(ADBLOCK_ENABLED_PREF_KEY, true)
-        set(value) {
-            field = value
-            prefs.edit().putBoolean(ADBLOCK_ENABLED_PREF_KEY, field).apply()
-        }
+    //the ad blocker is always on in this build, it can't be turned off
+    var adBlockEnabled: Boolean
+        get() = true
+        set(@Suppress("UNUSED_PARAMETER") value) {}
 
     //when true, links and scripts that try to open a new window are loaded in the current tab instead
     var openNewWindowsInCurrentTab: Boolean
@@ -279,14 +287,14 @@ class Config(val prefs: SharedPreferences) {
 
     //skip the intro and the end credits of TV show episodes (media_tools.js)
     var smartSkipEnabled: Boolean
-        get() = prefs.getBoolean(SMART_SKIP_KEY, true)
+        get() = false
         set(value) {
             prefs.edit().putBoolean(SMART_SKIP_KEY, value).apply()
         }
 
     //remove the background music of videos, keep the voices (media_tools.js)
     var noMusicEnabled: Boolean
-        get() = prefs.getBoolean(NO_MUSIC_KEY, false)
+        get() = false
         set(value) {
             prefs.edit().putBoolean(NO_MUSIC_KEY, value).apply()
         }
@@ -300,28 +308,28 @@ class Config(val prefs: SharedPreferences) {
 
     //block porn and nudity sites, SafeSearch (ContentFilter)
     var adultBlockEnabled: Boolean
-        get() = prefs.getBoolean(ADULT_BLOCK_KEY, true)
+        get() = false
         set(value) {
             prefs.edit().putBoolean(ADULT_BLOCK_KEY, value).apply()
         }
 
     //block alcohol, drugs and gambling sites (ContentFilter)
     var haramBlockEnabled: Boolean
-        get() = prefs.getBoolean(HARAM_BLOCK_KEY, true)
+        get() = false
         set(value) {
             prefs.edit().putBoolean(HARAM_BLOCK_KEY, value).apply()
         }
 
     //blur images with nudity (imageblur/ of the GeckoView extension), off by default: it takes memory on a TV
     var imageBlurEnabled: Boolean
-        get() = prefs.getBoolean(IMAGE_BLUR_KEY, false)
+        get() = false
         set(value) {
             prefs.edit().putBoolean(IMAGE_BLUR_KEY, value).apply()
         }
 
     //"salt:sha-256" of the PIN that locks the filters and No music (ParentalLock), null: no PIN
     var parentalPin: String?
-        get() = prefs.getString(PARENTAL_PIN_KEY, null)
+        get() = null
         set(value) {
             prefs.edit().putString(PARENTAL_PIN_KEY, value).apply()
         }

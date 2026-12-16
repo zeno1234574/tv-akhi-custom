@@ -76,6 +76,7 @@ import com.phlox.tvwebbrowser.model.HostConfig
 import com.phlox.tvwebbrowser.model.WebTabState
 import com.phlox.tvwebbrowser.service.downloads.DownloadService
 import com.phlox.tvwebbrowser.singleton.AppDatabase
+import com.phlox.tvwebbrowser.singleton.shortcuts.Shortcut
 import com.phlox.tvwebbrowser.singleton.shortcuts.ShortcutMgr
 import com.phlox.tvwebbrowser.utils.BackNavigationEventsAdapter
 import com.phlox.tvwebbrowser.utils.DownloadUtils
@@ -244,10 +245,11 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
 
         vb.vTabs.listener = tabsListener
 
-        vb.ibAdBlock.setOnClickListener { toggleAdBlockForTab() }
-        vb.ibSmartSkip.setOnClickListener { toggleSmartSkip() }
-        vb.ibNoMusic.setOnClickListener { toggleNoMusic() }
-        vb.ibPopupBlock.setOnClickListener { lifecycleScope.launch(Dispatchers.Main) { showPopupBlockOptions() } }
+        //the ad blocker is always on (its button only shows the counter), pop-ups always blocked
+        vb.ibAniWorld.setOnClickListener {
+            closeQuickMenu()
+            navigate(Config.ANIWORLD_URL)
+        }
         vb.ibHome.setOnClickListener {
             //first press goes to the home page, second press (already there) hides the app back to TV home screen
             if (isOnHomePage()) moveTaskToBack(true) else navigate(settingsModel.homePage)
@@ -422,7 +424,7 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
                 return@OnTouchListener true
             }
             MotionEvent.ACTION_UP -> {
-                hideMenuOverlay(false)
+                if (!quickMenuOpen) hideMenuOverlay(false)
                 v.performClick()
                 return@OnTouchListener true
             }
@@ -431,7 +433,8 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
     }
 
     private val bottomButtonsFocusListener = View.OnFocusChangeListener { view, hasFocus ->
-        if (hasFocus) {
+        //the menu opened with 7 stays as it is until 7 is pressed again
+        if (hasFocus && !quickMenuOpen) {
             hideMenuOverlay(false)
         }
     }
@@ -439,6 +442,7 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
     private val bottomButtonsKeyListener = View.OnKeyListener { view, i, keyEvent ->
         when (keyEvent.keyCode) {
             KeyEvent.KEYCODE_DPAD_UP -> {
+                if (quickMenuOpen) return@OnKeyListener false //focus goes up to the address bar and the tabs
                 if (keyEvent.action == KeyEvent.ACTION_UP) {
                     hideBottomPanel()
                     tabsModel.currentTab.value?.webEngine?.getView()?.requestFocus()
@@ -478,6 +482,8 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
             currentTab.webEngine.goBack()
         } else if (goHomeIfNoHistory) {
             navigate(settingsModel.homePage)
+        } else if (quickMenuOpen) {
+            //nothing to go back to, the menu stays
         } else if (vb.rlActionBar.visibility != View.VISIBLE) {
             showMenuOverlay()
         } else {
@@ -696,38 +702,12 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
         vb.tvBlockedAdCounter.visibility = if (adblockEnabled && tab.blockedAds != 0) View.VISIBLE else View.GONE
         vb.tvBlockedAdCounter.text = tab.blockedAds.toString()
 
-        vb.tvBlockedPopupCounter.visibility = if (tab.blockedPopups != 0) View.VISIBLE else View.GONE
-        vb.tvBlockedPopupCounter.text = tab.blockedPopups.toString()
+        vb.tvBlockedPopupCounter.visibility = View.GONE
 
-        updateMediaToolsButtons()
     }
 
-    fun updateMediaToolsButtons() {
-        vb.ibSmartSkip.setImageResource(if (config.smartSkipEnabled) R.drawable.ic_smart_skip_on else R.drawable.ic_smart_skip_off)
-        vb.ibNoMusic.setImageResource(if (config.noMusicEnabled) R.drawable.ic_no_music_on else R.drawable.ic_no_music_off)
-    }
-
-    //the pages read the settings every second or two (media_tools.js)
-    private fun toggleSmartSkip() {
-        config.smartSkipEnabled = !config.smartSkipEnabled
-        updateMediaToolsButtons()
-        NotificationView.showBottomRight(vb.rlRoot,
-            if (config.smartSkipEnabled) R.drawable.ic_smart_skip_on else R.drawable.ic_smart_skip_off,
-            getString(if (config.smartSkipEnabled) R.string.smart_skip_on else R.string.smart_skip_off))
-    }
-
-    //turning the music back on needs the parental PIN
-    private fun toggleNoMusic() {
-        if (config.noMusicEnabled) ParentalLock.unlock(this) { switchNoMusic() } else switchNoMusic()
-    }
-
-    private fun switchNoMusic() {
-        config.noMusicEnabled = !config.noMusicEnabled
-        updateMediaToolsButtons()
-        NotificationView.showBottomRight(vb.rlRoot,
-            if (config.noMusicEnabled) R.drawable.ic_no_music_on else R.drawable.ic_no_music_off,
-            getString(if (config.noMusicEnabled) R.string.no_music_on else R.string.no_music_off))
-    }
+    //smart skip and No music aren't in this build
+    fun updateMediaToolsButtons() {}
 
     private fun onDownloadRequested(url: String, referer: String, originalDownloadFileName: String, userAgent: String?, mimeType: String? = null,
                                     operationAfterDownload: Download.OperationAfterDownload = Download.OperationAfterDownload.NOP,
@@ -845,33 +825,6 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
         super.onPause()
     }
 
-    //uBlock Origin is a browser-wide extension, so the toggle is global, not per tab
-    private fun toggleAdBlockForTab() {
-        val newState = !config.adBlockEnabled
-        config.adBlockEnabled = newState
-        WebEngineFactory.onAdBlockSettingUpdated(newState)
-        tabsModel.currentTab.value?.apply {
-            webEngine.onUpdateAdblockSetting(newState)
-            onWebViewUpdated(this)
-            refresh()
-        }
-    }
-
-    private suspend fun showPopupBlockOptions() {
-        val tab = tabsModel.currentTab.value ?: return
-        val currentHostConfig = tabsModel.findHostConfig(tab,false)
-        val currentBlockPopupsLevelValue = currentHostConfig?.popupBlockLevel ?: HostConfig.DEFAULT_BLOCK_POPUPS_VALUE
-        val hostName = currentHostConfig?.hostName ?: try { URL(tab.url).host } catch (e: Exception) { "" }
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.block_popups_s, hostName))
-            .setSingleChoiceItems(R.array.popup_blocking_level, currentBlockPopupsLevelValue) {
-                    dialog, itemId -> lifecycleScope.launch {
-                        tabsModel.changePopupBlockingLevel(itemId, tab)
-                        dialog.dismiss()
-                    }
-            }
-            .show()
-    }
 
     fun navigate(url: String) {
         Log.d(TAG, "navigate: $url")
@@ -914,7 +867,7 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
 
     //incognito leaves no history: going in needs the parental PIN, coming back doesn't
     override fun toggleIncognitoMode() {
-        if (config.incognitoMode) toggleIncognitoMode(true) else ParentalLock.unlock(this) { toggleIncognitoMode(true) }
+        toggleIncognitoMode(true)
     }
 
     private fun toggleIncognitoMode(andSwitchProcess: Boolean) = lifecycleScope.launch(Dispatchers.Main) {
@@ -991,6 +944,16 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
                 backNavigationEventsAdapter.dispatchKeyEvent(event)
 
                 val keyCode = if (event.keyCode != 0) event.keyCode else event.scanCode
+                //7: the menu, wherever the focus is (except in a text field)
+                val quickMenuKey = ShortcutMgr.getInstance().findForId(Shortcut.TOGGLE_QUICK_MENU.ordinal).keyCode
+                if (quickMenuKey != 0 && event.modifiers == 0 && (keyCode == quickMenuKey ||
+                            (quickMenuKey == KeyEvent.KEYCODE_7 && keyCode == KeyEvent.KEYCODE_NUMPAD_7)) && !isTyping()) {
+                    if (event.action == KeyEvent.ACTION_UP) {
+                        if (vb.vPlayerScreen.isOpen) vb.vPlayerScreen.backCallback.handleOnBackPressed()
+                        toggleQuickMenu()
+                    }
+                    return true
+                }
                 val keyCodeBackNavigation = keyCode == KeyEvent.KEYCODE_ESCAPE ||
                         keyCode == KeyEvent.KEYCODE_BUTTON_B || keyCode == KeyEvent.KEYCODE_BACK
                 if (keyCodeBackNavigation && isFullscreen) {
@@ -1075,11 +1038,50 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
             videoMode.backCallback.handleOnBackPressed()
         } else if (isFullscreen) {
             tabsModel.currentTab.value?.webEngine?.hideFullscreenView()
-        } else if (vb.llBottomPanel.isVisible && !vb.rlActionBar.isVisible) {
+        } else if (!quickMenuOpen && vb.llBottomPanel.isVisible && !vb.rlActionBar.isVisible) {
             hideBottomPanel()
+        } else if (vb.rlActionBar.isVisible && !quickMenuOpen) {
+            hideMenuOverlay()
         } else {
-            toggleMenu()
+            val tab = tabsModel.currentTab.value
+            if (tab != null && tab.webEngine.canGoBack()) {
+                tab.webEngine.goBack()
+            } else if (!quickMenuOpen) {
+                //no page to go back to: the menu, so it can always be reached without a 7 key
+                toggleQuickMenu()
+            }
         }
+    }
+
+    // ------------------------------------------------------------------------------------- the menu on key 7
+
+    /** true while the menu was opened with 7: it stays until 7 is pressed again */
+    private var quickMenuOpen = false
+
+    fun toggleQuickMenu() {
+        if (quickMenuOpen || vb.rlActionBar.isVisible) closeQuickMenu() else openQuickMenu()
+    }
+
+    private fun openQuickMenu() {
+        quickMenuOpen = true
+        if (vb.rlActionBar.isVisible) return
+        showMenuOverlay()
+    }
+
+    private fun closeQuickMenu() {
+        val wasOpen = quickMenuOpen
+        quickMenuOpen = false
+        if (vb.rlActionBar.isVisible) hideMenuOverlay() else if (wasOpen || vb.llBottomPanel.isVisible) {
+            hideBottomPanel()
+            tabsModel.currentTab.value?.webEngine?.getView()?.requestFocus()
+        }
+    }
+
+    /** typing in a text field: 7 is a digit there */
+    private fun isTyping(): Boolean {
+        if (currentFocus is android.widget.EditText) return true
+        val insets = ViewCompat.getRootWindowInsets(window.decorView.rootView) ?: return false
+        return insets.isVisible(WindowInsetsCompat.Type.ime())
     }
 
     private fun showMenuOverlay() {
@@ -1159,6 +1161,7 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
         if (vb.rlActionBar.visibility == View.INVISIBLE) {
             return
         }
+        if (hideBottomButtons) quickMenuOpen = false
         if (hideBottomButtons) {
             hideBottomPanel()
         }
@@ -1452,8 +1455,8 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
         }
 
         override fun shouldBlockNewWindow(dialog: Boolean, userGesture: Boolean): Boolean {
-            val hostConfig = runBlocking(Dispatchers.Main.immediate){ tabsModel.findHostConfig(tab, false) }
-            val currentBlockPopupsLevelValue = hostConfig?.popupBlockLevel ?: HostConfig.DEFAULT_BLOCK_POPUPS_VALUE
+            //no per-site pop-up setting in this build: pop-ups and dialogs opened by scripts are always blocked
+            val currentBlockPopupsLevelValue = HostConfig.POPUP_BLOCK_NEW_AUTO_OPENED_TABS
             return when (currentBlockPopupsLevelValue) {
                 HostConfig.POPUP_BLOCK_NONE -> false
                 HostConfig.POPUP_BLOCK_DIALOGS -> dialog
@@ -1471,25 +1474,7 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
         }
 
         override fun onMediaToolsEvent(event: String) {
-            val (icon, message) = when (event) {
-                MediaTools.EVENT_INTRO_SKIPPED -> R.drawable.ic_smart_skip_on to R.string.intro_skipped
-                MediaTools.EVENT_CREDITS_SKIPPED -> R.drawable.ic_smart_skip_on to R.string.credits_skipped
-                MediaTools.EVENT_SKIP_LEARNING -> R.drawable.ic_smart_skip_on to R.string.skip_learning
-                MediaTools.EVENT_SKIP_BLIND -> R.drawable.ic_smart_skip_off to R.string.skip_blind
-                MediaTools.EVENT_NEXT_EPISODE -> R.drawable.ic_smart_skip_on to R.string.next_episode
-                MediaTools.EVENT_RECAP_SKIPPED -> R.drawable.ic_smart_skip_on to R.string.recap_skipped
-                MediaTools.EVENT_NO_MUSIC_UNAVAILABLE -> R.drawable.ic_no_music_off to R.string.no_music_unavailable
-                MediaTools.EVENT_NO_MUSIC_SLOW -> R.drawable.ic_no_music_off to R.string.no_music_slow
-                MediaTools.EVENT_ADULT_BLOCKED -> R.drawable.ic_family_filter to R.string.adult_blocked
-                MediaTools.EVENT_HARAM_BLOCKED -> R.drawable.ic_family_filter to R.string.haram_blocked
-                MediaTools.EVENT_SEARCH_BLOCKED -> R.drawable.ic_family_filter to R.string.search_blocked
-                MediaTools.EVENT_ADULT_PAGE -> {
-                    if (tab.webEngine.canGoBack()) tab.webEngine.goBack() else navigate(settingsModel.homePage)
-                    R.drawable.ic_family_filter to R.string.adult_blocked
-                }
-                else -> return
-            }
-            NotificationView.showBottomRight(vb.rlRoot, icon, getString(message))
+            //smart skip, No music and the family filter aren't in this build
         }
 
         override fun onBlockedDialog(newTab: Boolean) {

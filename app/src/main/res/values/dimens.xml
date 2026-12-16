@@ -21,4 +21,7 @@
     <dimen name="video_osd_thumb_radius">7dp</dimen>
     <dimen name="video_osd_gap">12dp</dimen>
     <dimen name="video_osd_gutter">20dp</dimen>
+    <dimen name="player_menu_width">360dp</dimen>
+    <dimen name="ds_bookmark_menu_width">360dp</dimen>
+    <dimen name="ds_bookmarks_panel_margin_bottom">70dp</dimen>
 </resources>

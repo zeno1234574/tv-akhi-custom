@@ -181,7 +181,22 @@ class WebViewWebEngine(val tab: WebTabState) : WebEngine, MediaPlaybackSupport, 
         webView?.onUpdateAdblockSetting(newState)
     }
 
+    private var pseudoFullscreen = false
+
+    /** a video fills the page (autofullscreen.js): the app treats it like fullscreen, Back ends it */
+    fun onPseudoFullscreen(active: Boolean) {
+        if (fullScreenView != null || active == pseudoFullscreen) return
+        pseudoFullscreen = active
+        if (active) callback?.onPrepareForFullscreen() else callback?.onExitFullscreen()
+    }
+
     override fun hideFullscreenView() {
+        if (pseudoFullscreen && fullScreenView == null) {
+            pseudoFullscreen = false
+            webView?.evaluateJavascript("window.__tvakhiExitFs && window.__tvakhiExitFs()", null)
+            callback?.onExitFullscreen()
+            return
+        }
         webView?.hideCustomView()
     }
 

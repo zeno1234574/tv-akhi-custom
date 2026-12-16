@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TV Akhi：電視網頁瀏覽器</string>
+    <string name="app_name">TV Akhi Custom</string>
     <string name="error">錯誤</string>
     <string name="ok">OK</string>
     <string name="loading">載入中...</string>

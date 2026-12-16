@@ -53,6 +53,8 @@ class TVBro : Application(), Application.ActivityLifecycleCallbacks {
 
         AppContext.init(this, Config(getSharedPreferences(MAIN_PREFS_NAME, MODE_MULTI_PROCESS)))
         ContentFilter.preload()
+        //the filter lists take a few seconds to load: start now
+        com.phlox.tvwebbrowser.adblock.WebViewAdBlock.start(this)
 
         val maxThreadsInOfflineJobsPool = Runtime.getRuntime().availableProcessors()
         threadPool = ThreadPoolExecutor(0, maxThreadsInOfflineJobsPool, 20,
