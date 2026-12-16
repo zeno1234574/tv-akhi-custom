@@ -38,6 +38,9 @@ class CursorDrawerDelegate(val context: Context, val surface: View) {
     internal var tmpPointF = PointF()
     var callback: Callback? = null
     var customScrollCallback: CustomScrollCallback? = null
+    var pageScroller: PageScroller? = null
+    /** the cursor was hidden when the current up/down key went down: a short press then always scrolls */
+    private var cursorWasHiddenOnPress = false
     private val cursorHideRunnable = Runnable { surface.invalidate() }
     private val mainHandler = Handler(Looper.getMainLooper())
     private var scrollHackStarted = false
@@ -77,6 +80,15 @@ class CursorDrawerDelegate(val context: Context, val surface: View) {
 
     interface CustomScrollCallback {
         fun onScroll(scrollX: Int, scrollY: Int): Boolean
+    }
+
+    /**
+     * Scrolls the page by screen pixels at the cursor ([x], [y]), before the touch "scroll hack" is tried.
+     * [smooth]: an animated step (short key press) instead of a step of the continuous edge scroll.
+     * Returns false to fall back to the touch scroll hack.
+     */
+    interface PageScroller {
+        fun scrollPage(x: Float, y: Float, dx: Int, dy: Int, smooth: Boolean): Boolean
     }
 
     fun init() {
@@ -130,6 +142,7 @@ class CursorDrawerDelegate(val context: Context, val surface: View) {
             }
             KeyEvent.KEYCODE_DPAD_UP -> {
                 if (event.action == KeyEvent.ACTION_DOWN) {
+                    if (event.repeatCount == 0 && !surface.keyDispatcherState.isTracking(event)) cursorWasHiddenOnPress = isCursorDisappear
                     handleDirectionKeyEvent(event, UNCHANGED, -1, true)
                 } else if (event.action == KeyEvent.ACTION_UP) {
                     handleDirectionKeyEvent(event, UNCHANGED, 0, false)
@@ -139,6 +152,7 @@ class CursorDrawerDelegate(val context: Context, val surface: View) {
             }
             KeyEvent.KEYCODE_DPAD_DOWN -> {
                 if (event.action == KeyEvent.ACTION_DOWN) {
+                    if (event.repeatCount == 0 && !surface.keyDispatcherState.isTracking(event)) cursorWasHiddenOnPress = isCursorDisappear
                     handleDirectionKeyEvent(event, UNCHANGED, 1, true)
                 } else if (event.action == KeyEvent.ACTION_UP) {
                     handleDirectionKeyEvent(event, UNCHANGED, 0, false)
@@ -281,8 +295,15 @@ class CursorDrawerDelegate(val context: Context, val surface: View) {
         val h = surface.height
         if (h == 0) return
         val inZone = if (direction > 0) cursorPosition.y >= h / 2f - 2 else cursorPosition.y <= h / 2f + 2
-        if (!inZone) return
+        if (!inZone && !cursorWasHiddenOnPress) return
         var amount = h / 3
+        if (pageScroller?.scrollPage(cursorPosition.x, cursorPosition.y, 0, direction * amount, true) == true) {
+            if (scrollHackStarted) {
+                dispatchMotionEvent(scrollHackCoords.x, scrollHackCoords.y, MotionEvent.ACTION_CANCEL)
+                scrollHackStarted = false
+            }
+            return
+        }
         //custom scroll callback (GeckoView) takes dp, not px
         if (customScrollCallback != null) amount = (amount / context.resources.displayMetrics.density).toInt()
         scrollWebViewBy(0, direction * amount)
@@ -299,6 +320,8 @@ class CursorDrawerDelegate(val context: Context, val surface: View) {
 
         if ((scrollX != 0 && surface.canScrollHorizontally(scrollX)) || (scrollY != 0 && surface.canScrollVertically(scrollY))) {
             surface.scrollTo(surface.scrollX + scrollX, surface.scrollY + scrollY)
+        } else if (!scrollHackStarted && pageScroller?.scrollPage(cursorPosition.x, cursorPosition.y, scrollX, scrollY, false) == true) {
+            return
         } else if (customScrollCallback != null && customScrollCallback?.onScroll(scrollX, scrollY) == true) {
             return
         } else if (USE_SCROLL_HACK && !dpadCenterPressed) {

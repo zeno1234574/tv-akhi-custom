@@ -174,6 +174,9 @@ class CosmeticEngine {
                 .joinToString(";") { if (it.contains("!important")) it else "$it !important" }
             return selector.substring(0, styleAt) + "{" + decls + "}\n"
         }
+        //"[href…]" alone is checked against every element of the page on each style change; links are
+        //all <a> (and <area>), so "a[href…]" is only checked against links
+        if (selector.startsWith("[href") && !selector.contains(',')) return "a$selector,area$selector{display:none!important}\n"
         return "$selector{display:none!important}\n"
     }
 

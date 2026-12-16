@@ -606,6 +606,8 @@ open class WebViewEx(context: Context, val callback: Callback, val jsInterface: 
             WebViewCompat.addDocumentStartJavaScript(this, WebViewAdBlock.contentScript(context), setOf("*"))
             WebViewCompat.addDocumentStartJavaScript(this,
                 context.assets.open("autofullscreen.js").bufferedReader().use { it.readText() }, setOf("*"))
+            WebViewCompat.addDocumentStartJavaScript(this,
+                context.assets.open("tv_scroll.js").bufferedReader().use { it.readText() }, setOf("*"))
         }
     }
 

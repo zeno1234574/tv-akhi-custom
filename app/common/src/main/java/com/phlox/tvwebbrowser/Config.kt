@@ -354,7 +354,7 @@ class Config(val prefs: SharedPreferences) {
         }
 
     var autoCheckUpdates: Boolean
-        get() = prefs.getBoolean(AUTO_CHECK_UPDATES_KEY, Utils.isInstalledByAPK(AppContext.get()))
+        get() = prefs.getBoolean(AUTO_CHECK_UPDATES_KEY, true) //custom build: always installed from its GitHub APK
         set(value) {
             prefs.edit().putBoolean(AUTO_CHECK_UPDATES_KEY, value).apply()
         }

@@ -118,6 +118,6 @@ class AutoUpdateModel: ActiveModel() {
 
     companion object {
         //the releases on GitHub with the APKs (tv-akhi-<abi>.apk)
-        const val UPDATE_REPO = "halgurdh/tv-akhi"
+        const val UPDATE_REPO = "zeno1234574/tv-akhi-custom"
     }
 }

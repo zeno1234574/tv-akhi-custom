@@ -41,6 +41,106 @@ class WebViewWebEngine(val tab: WebTabState) : WebEngine, MediaPlaybackSupport, 
     private var webView: WebViewEx? = null
     internal var callback: WebEngineWindowProviderCallback? = null
     private var viewParent: CursorLayout? = null
+
+    // ------------------------------------------------------------------ remote-control scrolling
+    // The cursor layout can't tell whether the WebView scrolls (it asks itself), so without this every
+    // scroll was a fake finger swipe. Here: the WebView scrolls the page itself when it can (smoothly for a
+    // key press), otherwise tv_scroll.js scrolls the box under the cursor. Only when that finds nothing,
+    // the cursor falls back to the swipe.
+    private var smoothScroll: android.animation.ValueAnimator? = null
+    private var smoothLeftX = 0
+    private var smoothLeftY = 0
+    private var jsScrollFailedUntil = 0L
+    private var jsPendingX = 0f
+    private var jsPendingY = 0f
+    private var jsPendingDx = 0
+    private var jsPendingDy = 0
+    private var jsFlushScheduled = false
+    private val jsFlush = Runnable {
+        jsFlushScheduled = false
+        val dx = jsPendingDx
+        val dy = jsPendingDy
+        jsPendingDx = 0
+        jsPendingDy = 0
+        if (dx != 0 || dy != 0) runJsScroll(jsPendingX, jsPendingY, dx, dy, false)
+    }
+    private val pageScroller = object : CursorDrawerDelegate.PageScroller {
+        override fun scrollPage(x: Float, y: Float, dx: Int, dy: Int, smooth: Boolean): Boolean {
+            val wv = webView ?: return false
+            if ((dy != 0 && wv.canScrollVertically(dy)) || (dx != 0 && wv.canScrollHorizontally(dx))) {
+                if (smooth) animateScroll(wv, dx, dy)
+                else {
+                    stopSmoothScroll()
+                    wv.scrollBy(dx, dy)
+                }
+                return true
+            }
+            if (android.os.SystemClock.uptimeMillis() < jsScrollFailedUntil) return false
+            if (smooth) {
+                runJsScroll(x, y, dx, dy, true)
+            } else {
+                //edge scroll: one step every frame of the cursor, sent to the page at most every 32 ms
+                jsPendingX = x
+                jsPendingY = y
+                jsPendingDx += dx
+                jsPendingDy += dy
+                if (!jsFlushScheduled) {
+                    jsFlushScheduled = true
+                    wv.postDelayed(jsFlush, 32)
+                }
+            }
+            return true
+        }
+    }
+
+    private fun runJsScroll(x: Float, y: Float, dx: Int, dy: Int, smooth: Boolean) {
+        val wv = webView ?: return
+        wv.evaluateJavascript("(window.__tvakhiScroll?window.__tvakhiScroll($x,$y,$dx,$dy,$smooth):false)") { result ->
+            if (result != "true") jsScrollFailedUntil = android.os.SystemClock.uptimeMillis() + 1500
+        }
+    }
+
+    private fun stopSmoothScroll() {
+        smoothScroll?.cancel()
+        smoothScroll = null
+        smoothLeftX = 0
+        smoothLeftY = 0
+    }
+
+    private fun animateScroll(wv: WebView, dx: Int, dy: Int) {
+        //a press while the last one still scrolls: add what is left of it
+        val totalX = dx + smoothLeftX
+        val totalY = dy + smoothLeftY
+        smoothScroll?.cancel()
+        var doneX = 0
+        var doneY = 0
+        smoothLeftX = totalX
+        smoothLeftY = totalY
+        smoothScroll = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 220
+            interpolator = android.view.animation.DecelerateInterpolator(1.6f)
+            addUpdateListener {
+                val f = it.animatedValue as Float
+                val x = (totalX * f).toInt()
+                val y = (totalY * f).toInt()
+                wv.scrollBy(x - doneX, y - doneY)
+                doneX = x
+                doneY = y
+                smoothLeftX = totalX - x
+                smoothLeftY = totalY - y
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    if (smoothScroll === animation) {
+                        smoothScroll = null
+                        smoothLeftX = 0
+                        smoothLeftY = 0
+                    }
+                }
+            })
+            start()
+        }
+    }
     private var fullScreenView: View? = null
     private val _mediaState = MutableStateFlow<MediaState?>(null)
     override val mediaState: StateFlow<MediaState?> = _mediaState.asStateFlow()
@@ -241,10 +341,15 @@ class WebViewWebEngine(val tab: WebTabState) : WebEngine, MediaPlaybackSupport, 
         parent.removeAllViews()
         parent.addView(webView)
         viewParent?.cursorDrawerDelegate?.callback = this
+        viewParent?.cursorDrawerDelegate?.pageScroller = pageScroller
         onResume()
     }
 
     override fun onDetachFromWindow(completely: Boolean, destroyTab: Boolean) {
+        stopSmoothScroll()
+        webView?.removeCallbacks(jsFlush)
+        jsFlushScheduled = false
+        viewParent?.cursorDrawerDelegate?.let { if (it.pageScroller === pageScroller) it.pageScroller = null }
         onPause()
         (webView?.parent as? ViewGroup)?.removeView(webView)
         callback = null

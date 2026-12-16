@@ -48,9 +48,10 @@ class UpdateChecker(val currentVersionName: String) {
             val apks = (0 until assets.length()).map { assets.getJSONObject(it) }
                 .filter { it.getString("name").endsWith(".apk") }
             //the CPU's ABIs, best first (a 64-bit TV can also run the 32-bit APK)
+            //or the one universal APK of the custom build's releases
             val apk = Build.SUPPORTED_ABIS.firstNotNullOfOrNull { abi ->
                 apks.firstOrNull { it.getString("name").endsWith("$abi.apk") }
-            } ?: throw java.io.IOException("No APK for this TV in the latest release")
+            } ?: apks.firstOrNull { !it.getString("name").contains("debug") } ?: throw java.io.IOException("No APK for this TV in the latest release")
             versionCheckResult = UpdateCheckResult(json.getString("tag_name").removePrefix("v"),
                 apk.getString("browser_download_url"), json.optString("body"))
         } finally {

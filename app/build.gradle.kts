@@ -18,8 +18,8 @@ android {
     defaultConfig {
         //a separate app next to the original TV Akhi (signed with another key, so it can't replace it)
         applicationId = "io.github.halgurdh.tvakhi2.custom"
-        versionCode = 85
-        versionName = "1.3.2-custom"
+        versionCode = 86
+        versionName = "1.3.3-custom"
 
         javaCompileOptions {
             annotationProcessorOptions {
@@ -71,8 +71,8 @@ android {
     productFlavors {
         create("generic") {
             dimension = "appstore"
-            //this custom build doesn't update itself to the original release
-            buildConfigField("Boolean", "BUILT_IN_AUTO_UPDATE", "false")
+            //this custom build updates itself from its own GitHub releases (AutoUpdateModel.UPDATE_REPO)
+            buildConfigField("Boolean", "BUILT_IN_AUTO_UPDATE", "true")
         }
         create("google") {
             dimension = "appstore"

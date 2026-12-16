@@ -49,14 +49,20 @@
         else fn();
     }
 
+    // re-runs fn after DOM changes, at most every 400 ms and in idle time: style changes are not watched
+    // (sites change them all the time while scrolling) and a busy page is not checked again and again
+    const idle = window.requestIdleCallback ? (f => window.requestIdleCallback(f, { timeout: 500 })) : (f => nativeSetTimeout(f, 0));
     function runAndObserve(fn) {
         let timer;
-        const run = () => { timer = undefined; try { fn(); } catch (e) { } };
+        let last = 0;
+        const run = () => { timer = undefined; last = Date.now(); try { fn(); } catch (e) { } };
         run();
         onReady(run);
+        const later = () => { idle(run); };
         const start = () => {
-            new NativeMutationObserver(() => { if (timer === undefined) timer = nativeSetTimeout(run, 60); })
-                .observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id', 'style'] });
+            new NativeMutationObserver(() => {
+                if (timer === undefined) timer = nativeSetTimeout(later, Math.max(100, 400 - (Date.now() - last)));
+            }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'] });
         };
         if (document.documentElement) start(); else onReady(start);
     }
@@ -741,12 +747,10 @@
             let css;
             try { css = bridge.getGenericCss(location.href, JSON.stringify(keys)); } catch (e) { return; }
             if (!css) return;
-            if (style && style.isConnected) style.textContent += css;
-            else {
-                style = document.createElement('style');
-                style.textContent = css;
-                (document.head || document.documentElement).appendChild(style);
-            }
+            //a new small style element: growing one big sheet makes the page re-read all of it each time
+            style = document.createElement('style');
+            style.textContent = css;
+            (document.head || document.documentElement).appendChild(style);
         };
         const collect = el => {
             if (el.nodeType !== 1) return;
@@ -759,7 +763,7 @@
             collect(root);
             if (root.querySelectorAll) for (const el of root.querySelectorAll('[id],[class]')) collect(el);
         };
-        const schedule = () => { if (timer === undefined && pending.length) timer = nativeSetTimeout(flush, 30); };
+        const schedule = () => { if (timer === undefined && pending.length) timer = nativeSetTimeout(flush, 150); };
         const start = () => {
             scan(document.documentElement);
             flush();
