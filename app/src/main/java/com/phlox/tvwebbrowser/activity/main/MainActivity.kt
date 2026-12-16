@@ -163,7 +163,8 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
         override fun renderOsd(osd: VideoModeController.Osd?) = vb.vVideoOsd.render(osd)
 
         /** Down takes the video of the page to the built-in player, where its stream is known */
-        override fun onUpDown(down: Boolean): Boolean = down && openMediaVideoInPlayer()
+        //custom build: videos always stay in the website's own player, Up/Down give the cursor back
+        override fun onUpDown(down: Boolean): Boolean = false
     })
 
     /** The video of the page the media keys control plays, when its stream is known ([PageVideosSupport.mediaVideo]) */
@@ -179,19 +180,6 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
         override fun onClosed() {
             tabsModel.currentTab.value?.webEngine?.getView()?.requestFocus()
         }
-    }
-
-    /** The video of the fullscreen view goes on in the built-in player, from where it is; false if its stream is not known */
-    private fun openMediaVideoInPlayer(): Boolean {
-        val video = mediaVideo ?: return false
-        val engine = tabsModel.currentTab.value?.webEngine
-        val media = engine as? MediaPlaybackSupport
-        val position = media?.mediaState?.value?.positionAt(SystemClock.elapsedRealtime()) ?: 0.0
-        //the page leaves fullscreen and pauses its media: the player plays it instead
-        media?.pausePlayback()
-        if (isFullscreen) engine?.hideFullscreenView()
-        vb.vPlayerScreen.show(video, position)
-        return true
     }
 
     private fun mediaCommandOf(keyCode: Int): MediaCommand? = when (keyCode) {
@@ -644,7 +632,8 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
     private fun onMediaVideoChanged(video: PageVideo?) {
         mediaVideo = video
         //the seek bar shows what Down does
-        videoMode.hint = if (video != null) getString(R.string.built_in_player) else null
+        //custom build: no "Built-in player" hint, the website's player is always used
+        videoMode.hint = null
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -970,10 +959,7 @@ open class MainActivity : AppCompatActivity(), ActionBar.Callback {
                     return localCallback.dispatchKeyEvent(event)
                 }
                 //the Menu key (where it reaches the app) does what Down does in the video mode
-                if (keyCode == KeyEvent.KEYCODE_MENU && videoMode.isActive && mediaVideo != null) {
-                    if (event.action == KeyEvent.ACTION_UP) openMediaVideoInPlayer()
-                    return true
-                }
+                //(custom build: the Menu key no longer takes the video to the built-in player)
                 if (!keyCodeBackNavigation && videoMode.dispatchKeyEvent(event)) {
                     return true
                 }
