@@ -18,8 +18,8 @@ android {
     defaultConfig {
         //a separate app next to the original TV Akhi (signed with another key, so it can't replace it)
         applicationId = "io.github.halgurdh.tvakhi2.custom"
-        versionCode = 87
-        versionName = "1.3.4-custom"
+        versionCode = 88
+        versionName = "1.3.5-custom"
 
         javaCompileOptions {
             annotationProcessorOptions {
